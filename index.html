@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Form Order Produk</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: url("https://files.catbox.moe/5sb9w6.jpg") no-repeat center center fixed;
+      background-size: cover;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0;
+    }
+    .container {
+      background: rgba(255,255,255,0.9);
+      padding: 25px;
+      border-radius: 20px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+      width: 360px;
+      text-align: center;
+    }
+    h2 {
+      margin-bottom: 15px;
+      color: #333;
+    }
+    input, textarea, button {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 15px;
+    }
+    textarea { resize: none; height: 70px; }
+    button.submit {
+      background: #28a745;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button.submit:hover { background: #218838; }
+    .choose-btn {
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+    .choose-btn:hover { background: #0069d9; }
+
+    /* modal */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 10;
+      left: 0; top: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.6);
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-content {
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      width: 300px;
+      text-align: center;
+    }
+    .produk-item {
+      padding: 12px;
+      border: 1px solid #ccc;
+      margin: 8px 0;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .produk-item:hover {
+      background: #007bff;
+      color: white;
+    }
+    .alert {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      display: none;
+    }
+    .success { background: #d4edda; color: #155724; }
+    .error { background: #f8d7da; color: #721c24; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🛒 Form Order</h2>
+    <form id="orderForm">
+      <input type="text" id="nama" placeholder="Nama Telegram Anda" required>
+
+      <!-- Tombol pilih produk -->
+      <button type="button" class="choose-btn" id="openProduk">Pilih Produk</button>
+      <input type="text" id="produkTerpilih" placeholder="Belum pilih produk" readonly required>
+
+      <input type="number" id="jumlah" placeholder="Jumlah Pesanan" min="1" required>
+      <textarea id="catatan" placeholder="Pesan tambahan buat owner (opsional)"></textarea>
+      <button type="submit" class="submit">Kirim Pesan</button>
+    </form>
+    <div id="alertBox" class="alert"></div>
+  </div>
+
+  <!-- Modal Daftar Produk -->
+  <div class="modal" id="produkModal">
+    <div class="modal-content">
+      <h3>Pilih Produk</h3>
+      <div class="produk-item" data-produk="PT BIASA PRICE 10K">PT VVIP PRICE 5K</div>
+      <div class="produk-item" data-produk="PT PUBLIC PRICE 10K">PT VVIP PRICE 10K</div>
+      <div class="produk-item" data-produk="PT PRIVATE PRICE 10K">PT VVIP PRICE 15K</div>
+      <div class="produk-item" data-produk="PT PRIBADI PRICE 20K">PT VVIP PRICE 35K</div>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN = "7605290064:AAGlRyCjJSvPRLhwznSBlqPwUHEqFeme_WM";
+    const CHAT_ID = "7523355804";
+    let selectedProduk = "";
+
+    const modal = document.getElementById("produkModal");
+    const openBtn = document.getElementById("openProduk");
+    const produkInput = document.getElementById("produkTerpilih");
+
+    // buka modal
+    openBtn.onclick = () => { modal.style.display = "flex"; };
+
+    // pilih produk
+    document.querySelectorAll(".produk-item").forEach(item => {
+      item.addEventListener("click", () => {
+        selectedProduk = item.dataset.produk;
+        produkInput.value = selectedProduk;
+        modal.style.display = "none";
+      });
+    });
+
+    // close modal klik luar
+    window.onclick = function(e) {
+      if (e.target == modal) { modal.style.display = "none"; }
+    };
+
+    // kirim form
+    document.getElementById("orderForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      if (!selectedProduk) {
+        showAlert("Harap pilih produk dulu ⚠️", "error");
+        return;
+      }
+
+      const nama = document.getElementById("nama").value;
+      const jumlah = document.getElementById("jumlah").value;
+      const catatan = document.getElementById("catatan").value || "-";
+
+      const pesan = `📩 ORDER BARU\n\n👤 Nama Tele: ${nama}\n📦 Produk: ${selectedProduk}\n🔢 Jumlah Pesanan: ${jumlah}\n📝 Pesan Tambahan: ${catatan}`;
+
+      fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: CHAT_ID,
+          text: pesan,
+          parse_mode: "Markdown"
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.ok) {
+          showAlert("Pesan berhasil dikirim ✅", "success");
+          document.getElementById("orderForm").reset();
+          produkInput.value = "";
+          selectedProduk = "";
+        } else {
+          showAlert("Gagal mengirim pesan ❌", "error");
+        }
+      })
+      .catch(err => showAlert("Terjadi kesalahan ⚠️", "error"));
+    });
+
+    function showAlert(msg, type) {
+      const alertBox = document.getElementById("alertBox");
+      alertBox.textContent = msg;
+      alertBox.className = "alert " + type;
+      alertBox.style.display = "block";
+      setTimeout(() => alertBox.style.display = "none", 4000);
+    }
+  </script>
+</body>
+</html>
